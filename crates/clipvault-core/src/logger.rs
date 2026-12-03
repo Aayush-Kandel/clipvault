@@ -83,4 +83,25 @@ impl RollingLogger{
         let _ = guard.flush();
         }
     }
+
+    fn rotate(&self) -> std::io::Result<File> {
+        for idx in (1..self.max_files).rev() {
+            let from = self.rotated_path(idx);
+            let to = self.rotated_path(idx + 1);
+            if from.exists(){
+                let _ = fs::rename(from, to);
+            }
+        }
+
+        if self.path.exists(){
+            let _ = fs::rename(&self.path, self.rotated_path(1));
+        }
+        OpenOptions::new().create(true).append(true).open(&self.path)
+    }
+
+    fn rotated_path(&self, index: usize) -> PathBuf {
+        let mut os = self.path.as_os_str().to_os_string();
+        os.push(format!(".{}", index));
+        PathBuf::from(os)
+    }
 }
