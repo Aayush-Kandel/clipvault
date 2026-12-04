@@ -110,6 +110,118 @@ impl Parser{
                 self.advance();
                 self.parse_key_chord(first, tok.span)
             }
+            other => Err(ParseError::new(
+                format!("expected value, found {}", other,describe()),
+                tok.span,
+            )),
         }
+    }
+
+    fn parse_key_chord(&mut self, first: String, start_span: Span) -> Result<(Value, Span), ParseError> {
+        if !matches!(self.peek().kind, TokenKind::Plus) {
+            return Err(ParseError::new(
+                format!(
+                    "unexpected bare identifier '{}'; wrao strings in double quotes or use '+' for a key chord",
+                    first
+                ),
+                start_span,
+            ));
+        }
+
+        let mut parts = vec![first];
+        let mut end_span = start_span;
+
+        while matches!(self.peek().kind, TokenKind::Plus){
+            let plus_span = self.advance().span;
+            let next_tok = self. peek().clone();
+            match next_tok.kind{
+                TokenKind::Ident(part) => {
+                    self.advance();
+                    end_span = next_tok.span;
+                    parts.push(part);
+                }
+                TokenKind::IntLit(n) if (0..=9).contains(&n) => {
+                    self.advance();
+                    end_span = next_tok.span;
+                    parts.push(n.to_string());
+                }
+                other => {
+                    return Err(ParseError::new(
+                        format!(
+                            "expected key name after '+', found {}",
+                            other.describe()
+                        ),
+                        if matches!(next_tok.kind, TokenKind::Eof){
+                            plus_span
+                        } else{
+                            next_tok.span
+                        },
+                    ));
+                }
+            }
+        }
+
+        let span = Span::new(
+            start_span.line,
+            start_span.column,
+            start_span.offset,
+            (end_span.offset + end_span.len).saturating_sub(start_span.offset),
+        );
+        Ok((Value::KeyChordParts(parts), span))
+    }
+
+    fn parse_list(&mut self) -> Result<(Value, Span), ParseError> {
+        let open_span = self.expect_kind(&TokenKind::LBracket, "'['")?;
+        let mut items = Vec::new();
+
+        while !matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof){
+            items.push(self.parse_value()?);
+            if matches!(self.peek().kind, TokenKind::Comma){
+                self.advance();
+            } else if !matches!(self.peek().kind, TokenKind::RBracket){
+                return Err(ParseError::new(
+                    format!(
+                        "expected ',' or ']' in list, found {}",
+                        self.peek().kind.describe()
+                    ),
+                    self.peek().span,
+                ));
+            }
+        }
+
+        if matches!(self.peek().kind, TokenKind::Eof){
+            return Err(ParseError::new(
+                "unclosed list (missing ']')",
+                open_span,
+            ));
+        }
+
+        let close_span = self.advance().span;
+        let span = Span::new(
+            open_span.line,
+            open_span.column,
+            open_span.offset,
+            (close_span.offset + close_span.len).saturating_sub(open_span.offset),
+        );
+        Ok((Value::List(items), span))
+    }
+
+    fn expect_kind(&mut self, expected: &TokenKind, label: &str) -> Result<Span, ParseError> {
+        let tok = self.peek().clone();
+        if &tok.kind == expected {
+            self.advance();
+            Ok(tok.span)
+        } else{
+            Err(ParseError::new(
+                format!("expected {}, found {}", label, tok.kind.describe()),
+                tok.span,
+            ))
+        }
+    }
+
+    fn peek(&self) -> &Token {
+        self.tokens
+            .get(self.cursor)
+            .unwrap_or_else(|| self.tokens.last().expect("lexer always emit Eof"))
     }
 }
