@@ -156,7 +156,7 @@ impl Parser {
                             "expected key name after '+', found {}",
                             other.describe()
                         ),
-                        if matches!(next_tok.kind, TokenKind::Eof) {
+                        if matches!(other, TokenKind::Eof) {
                             plus_span
                         } else {
                             next_tok.span

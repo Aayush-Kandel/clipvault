@@ -4,14 +4,13 @@ members = [
     "crates/clipvault-core",
     "crates/clipvaultd",
     "crates/clipvault-cli",
-    "crates/clipvault-ui"
+    "crates/clipvault-ui",
 ]
 
 [workspace.package]
 version = "0.1.0"
-edition = "2026"
-license = "MIT"
+edition = "2021"
 
 [workspace.dependencies]
 sha2 = "0.10"
-rusqlite = { version = "0.32", features = ["bundled", "fts5"]}
+rusqlite = { version = "0.32", features = ["bundled"] }
