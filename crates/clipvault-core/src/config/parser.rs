@@ -1,25 +1,25 @@
 use super::ast::{Block, Document, DurationValue, Property, Statement, Value};
 use super::token::{ParseError, Span, Token, TokenKind};
 
-pub struct Parser{
+pub struct Parser {
     tokens: Vec<Token>,
     cursor: usize,
 }
 
-impl Parser{
-    pub fn new(tokens: Vec<Token>) -> Self{
-        Self{tokens, cursor: 0}
+impl Parser {
+    pub fn new(tokens: Vec<Token>) -> Self {
+        Self { tokens, cursor: 0 }
     }
 
-    pub fn parse_document(mut self) -> Result<Document, ParseError>{
+    pub fn parse_document(mut self) -> Result<Document, ParseError> {
         let mut statements = Vec::new();
-        while !self.is_eof(){
+        while !self.is_eof() {
             statements.push(self.parse_statement()?);
         }
-        Ok(Document {statements})
+        Ok(Document { statements })
     }
 
-    fn parse_statement(&mut self) -> Result<Statement, ParseError>{
+    fn parse_statement(&mut self) -> Result<Statement, ParseError> {
         let name_tok = self.peek().clone();
         let name = match name_tok.kind {
             TokenKind::Ident(s) => {
@@ -34,9 +34,14 @@ impl Parser{
             }
         };
 
-        match &self.peek().kind{
+        match &self.peek().kind {
             TokenKind::LBrace => {
                 let block = self.parse_block(name, name_tok.span)?;
+                Ok(Statement::Block(block))
+            }
+            TokenKind::Equals => {
+                self.advance(); // consume '='
+                let (value, value_span) = self.parse_value()?;
                 Ok(Statement::Property(Property {
                     key: name,
                     key_span: name_tok.span,
@@ -55,15 +60,15 @@ impl Parser{
         }
     }
 
-    fn parse_block(&mut self, name: String, name_span: Span) -> Result<Block, ParseError>{
+    fn parse_block(&mut self, name: String, name_span: Span) -> Result<Block, ParseError> {
         let open_span = self.expect_kind(&TokenKind::LBrace, "'{'")?;
         let mut statements = Vec::new();
 
-        while !matches!(self.peek().kind, TokenKind::RBrace | TokenKind::Eof){
+        while !matches!(self.peek().kind, TokenKind::RBrace | TokenKind::Eof) {
             statements.push(self.parse_statement()?);
         }
 
-        if matches!(self.peek().kind, TokenKind::Eof){
+        if matches!(self.peek().kind, TokenKind::Eof) {
             return Err(ParseError::new(
                 format!("unclosed block '{}' (missing '}}')", name),
                 open_span,
@@ -86,16 +91,16 @@ impl Parser{
         })
     }
 
-    fn parse_value(&mut self) -> Result<(Value, Span), ParseError>{
+    fn parse_value(&mut self) -> Result<(Value, Span), ParseError> {
         let tok = self.peek().clone();
-        match tok.kind{
+        match tok.kind {
             TokenKind::StringLit(s) => {
                 self.advance();
                 Ok((Value::String(s), tok.span))
             }
             TokenKind::IntLit(n) => {
                 self.advance();
-                Ok((Value::Bool(b), tok.span))
+                Ok((Value::Int(n), tok.span))
             }
             TokenKind::BoolLit(b) => {
                 self.advance();
@@ -111,7 +116,7 @@ impl Parser{
                 self.parse_key_chord(first, tok.span)
             }
             other => Err(ParseError::new(
-                format!("expected value, found {}", other,describe()),
+                format!("expected value, found {}", other.describe()),
                 tok.span,
             )),
         }
@@ -121,7 +126,7 @@ impl Parser{
         if !matches!(self.peek().kind, TokenKind::Plus) {
             return Err(ParseError::new(
                 format!(
-                    "unexpected bare identifier '{}'; wrao strings in double quotes or use '+' for a key chord",
+                    "unexpected bare identifier '{}'; wrap strings in double quotes or use '+' for a key chord",
                     first
                 ),
                 start_span,
@@ -131,10 +136,10 @@ impl Parser{
         let mut parts = vec![first];
         let mut end_span = start_span;
 
-        while matches!(self.peek().kind, TokenKind::Plus){
+        while matches!(self.peek().kind, TokenKind::Plus) {
             let plus_span = self.advance().span;
-            let next_tok = self. peek().clone();
-            match next_tok.kind{
+            let next_tok = self.peek().clone();
+            match next_tok.kind {
                 TokenKind::Ident(part) => {
                     self.advance();
                     end_span = next_tok.span;
@@ -151,9 +156,9 @@ impl Parser{
                             "expected key name after '+', found {}",
                             other.describe()
                         ),
-                        if matches!(next_tok.kind, TokenKind::Eof){
+                        if matches!(next_tok.kind, TokenKind::Eof) {
                             plus_span
-                        } else{
+                        } else {
                             next_tok.span
                         },
                     ));
@@ -174,11 +179,11 @@ impl Parser{
         let open_span = self.expect_kind(&TokenKind::LBracket, "'['")?;
         let mut items = Vec::new();
 
-        while !matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof){
+        while !matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof) {
             items.push(self.parse_value()?);
-            if matches!(self.peek().kind, TokenKind::Comma){
+            if matches!(self.peek().kind, TokenKind::Comma) {
                 self.advance();
-            } else if !matches!(self.peek().kind, TokenKind::RBracket){
+            } else if !matches!(self.peek().kind, TokenKind::RBracket) {
                 return Err(ParseError::new(
                     format!(
                         "expected ',' or ']' in list, found {}",
@@ -189,7 +194,7 @@ impl Parser{
             }
         }
 
-        if matches!(self.peek().kind, TokenKind::Eof){
+        if matches!(self.peek().kind, TokenKind::Eof) {
             return Err(ParseError::new(
                 "unclosed list (missing ']')",
                 open_span,
@@ -211,7 +216,7 @@ impl Parser{
         if &tok.kind == expected {
             self.advance();
             Ok(tok.span)
-        } else{
+        } else {
             Err(ParseError::new(
                 format!("expected {}, found {}", label, tok.kind.describe()),
                 tok.span,
@@ -222,6 +227,18 @@ impl Parser{
     fn peek(&self) -> &Token {
         self.tokens
             .get(self.cursor)
-            .unwrap_or_else(|| self.tokens.last().expect("lexer always emit Eof"))
+            .unwrap_or_else(|| self.tokens.last().expect("lexer always emits Eof"))
+    }
+
+    fn advance(&mut self) -> Token {
+        let tok = self.peek().clone();
+        if !matches!(tok.kind, TokenKind::Eof) {
+            self.cursor += 1;
+        }
+        tok
+    }
+
+    fn is_eof(&self) -> bool {
+        matches!(self.peek().kind, TokenKind::Eof)
     }
 }
