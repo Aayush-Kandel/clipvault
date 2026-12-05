@@ -1,0 +1,7 @@
+[package]
+name = "clipvault-ui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+clipvault-core = {path = "../clipvault-core"}

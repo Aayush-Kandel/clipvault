@@ -1,0 +1,11 @@
+[package]
+name = "clipvault-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "clipvault"
+path = "src/main.rs"
+
+[dependencies]
+clipvault-core = { path = "../clipvault-core" }
