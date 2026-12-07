@@ -73,6 +73,7 @@ name = "clipvault-ui"
 version = "0.1.0"
 dependencies = [
  "clipvault-core",
+ "windows",
 ]
 
 [[package]]
@@ -80,6 +81,7 @@ name = "clipvaultd"
 version = "0.1.0"
 dependencies = [
  "clipvault-core",
+ "windows",
 ]
 
 [[package]]

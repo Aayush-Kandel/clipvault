@@ -1,8 +1,16 @@
+# ClipVault build configuration.
+#
+# This machine has no Windows SDK import libraries (MSVC cannot link) and only
+# LLVM-mingw (which ships no libgcc). Rust's own x86_64-pc-windows-gnu toolchain
+# bundles a complete self-contained MinGW runtime, so we link with rust-lld
+# against that bundle instead of depending on a system-wide toolchain.
+
 [target.x86_64-pc-windows-gnu]
-linker = "x86_64-w64-mingw32-gcc"
-ar = "x86_64-w64-mingw32-ar"
+linker = "rust-lld"
+rustflags = ["-Clink-self-contained=yes"]
 
 [env]
-CC_x86_64_pc_windows_gpu = "x86_64-w64-mingw32-gcc"
-CXX_x86_64_pc_windows_gnu= "x86_64-w64-mingw32-g++"
+CC_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-gcc"
+CXX_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-g++"
+# llvm-mingw names its archiver llvm-ar; x86_64-w64-mingw32-ar is its alias.
 AR_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-ar"

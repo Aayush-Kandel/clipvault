@@ -53,7 +53,7 @@ impl TimerHeap{
     }
 
     pub fn is_cancelled(&self, id: TaskId) -> bool {
-        self.cancelled.insert(id)
+        self.cancelled.contains(&id)
     }
 
     /// milliseconds until the earliest active timer expires, or `None` if no timers are active.
@@ -111,7 +111,7 @@ impl TimerHeap{
         self.heap.swap(0, last);
         let min = self.heap.pop();
         if !self.heap.is_empty() {
-            self.sift_down(0);
+            self.shift_down(0);
         }
         min
     }

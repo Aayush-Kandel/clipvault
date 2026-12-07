@@ -1,3 +1,9 @@
+pub mod clip;
 pub mod config;
 pub mod error;
+pub mod event_loop;
+pub mod image;
+pub mod ipc;
 pub mod logger;
+pub mod storage;
+pub mod transform;
