@@ -9,6 +9,9 @@ It is split into three small pieces:
 
 > Windows only. It leans on Win32, Direct2D, and Named Pipes, so it won't run natively on macOS or Linux.
 
+## Screenshot
+![Clipvault UI](clipvault-ss.png)
+
 ## Quick Start
 
 Grab all three binaries from the [Releases](https://github.com/Aayush-Kandel/clipvault/releases) page:
